@@ -42,10 +42,10 @@ public class HeapOomService {
                 byte[] chunk = new byte[1024 * 1024]; // 1MB
                 synchronized (LEAK_CONTAINER) {
                     LEAK_CONTAINER.add(chunk);
-                    // 超出限制时移除最旧的元素 (LRU 淘汰)
-                    while (LEAK_CONTAINER.size() > MAX_CAPACITY_MB) {
-                        LEAK_CONTAINER.remove(0);
-                    }
+                    // // 超出限制时移除最旧的元素 (LRU 淘汰)
+                    // while (LEAK_CONTAINER.size() > MAX_CAPACITY_MB) {
+                    //     LEAK_CONTAINER.remove(0);
+                    // }
                 }
                 count++;
                 if (count % 20 == 0) {
