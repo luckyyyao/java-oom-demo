@@ -1,0 +1,23 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: oom-demo
+
+# 日志配置：同时输出到控制台和文件
+logging:
+  file:
+    name: logs/${SCENARIO:app}.log
+  level:
+    com.oom.demo: DEBUG
+
+# 暴露所有 Actuator 端点用于监控
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,info
+  endpoint:
+    health:
+      show-details: always

@@ -1,0 +1,32 @@
+# Maven build output
+target/
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+.vscode/
+
+# Logs & runtime output
+logs/
+*.log
+*.log.*
+
+# JVM dumps
+dumps/
+*.hprof
+*.dump
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude Code
+.claude/
+.remember/
