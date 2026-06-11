@@ -23,6 +23,8 @@ public class OomController {
     private final DirectBufferOomService directBufferOomService;
     private final ThreadOomService threadOomService;
     private final ArraySizeOomService arraySizeOomService;
+    private final StackOverflowService stackOverflowService;
+    private final ConstantPoolOomService constantPoolOomService;
 
     private final List<OomScenario> scenarios;
 
@@ -31,13 +33,17 @@ public class OomController {
                          MetaspaceOomService metaspaceOomService,
                          DirectBufferOomService directBufferOomService,
                          ThreadOomService threadOomService,
-                         ArraySizeOomService arraySizeOomService) {
+                         ArraySizeOomService arraySizeOomService,
+                         StackOverflowService stackOverflowService,
+                         ConstantPoolOomService constantPoolOomService) {
         this.heapOomService = heapOomService;
         this.gcOverheadOomService = gcOverheadOomService;
         this.metaspaceOomService = metaspaceOomService;
         this.directBufferOomService = directBufferOomService;
         this.threadOomService = threadOomService;
         this.arraySizeOomService = arraySizeOomService;
+        this.stackOverflowService = stackOverflowService;
+        this.constantPoolOomService = constantPoolOomService;
 
         this.scenarios = Arrays.asList(
             new OomScenario(
@@ -87,6 +93,22 @@ public class OomController {
                 "-Xmx256m",
                 "常见于分页参数未校验导致计算溢出。堆栈直接指向分配位置。",
                 "/api/oom/array"
+            ),
+            new OomScenario(
+                "StackOverflowError",
+                "java.lang.StackOverflowError",
+                "无限递归调用导致单个线程的栈空间耗尽",
+                "-Xss256k",
+                "非 OOM 但同属内存异常。常见于递归未设置终止条件、循环依赖序列化等。排查需检查递归深度和栈帧大小。",
+                "/api/oom/stack-overflow"
+            ),
+            new OomScenario(
+                "Runtime Constant Pool",
+                "java.lang.OutOfMemoryError: PermGen space (JDK 1.6)",
+                "String.intern() 不断向运行时常量池添加字符串",
+                "-XX:PermSize=10M -XX:MaxPermSize=10M (JDK 1.6)",
+                "JDK 1.6 常量池在 PermGen，会报 PermGen OOM。JDK 1.7+ 常量池移到堆中，此场景用于观察'去永久代'的影响。",
+                "/api/oom/constant-pool"
             )
         );
     }
@@ -157,6 +179,18 @@ public class OomController {
             // 默认：超大数组
             arraySizeOomService.triggerByHugeSize();
         }
+        return "如果看到这行, OOM 未发生";
+    }
+
+    @GetMapping("/stack-overflow")
+    public String stackOverflow() {
+        stackOverflowService.trigger();
+        return "如果看到这行, StackOverflowError 未发生";
+    }
+
+    @GetMapping("/constant-pool")
+    public String constantPool() {
+        constantPoolOomService.trigger();
         return "如果看到这行, OOM 未发生";
     }
 }

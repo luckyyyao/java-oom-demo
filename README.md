@@ -1,6 +1,6 @@
 # Java OOM Demo
 
-通过 Spring Boot Web 服务模拟 6 种生产环境常见 OOM 问题，用于学习 JVM 内存排查。
+通过 Spring Boot Web 服务模拟 8 种生产环境常见 JVM 内存问题（含 OOM 和 StackOverflowError），用于学习 JVM 内存排查。
 
 ## 环境要求
 
@@ -23,6 +23,8 @@ mvn clean package -DskipTests
 | 4 | Direct Buffer Memory | `/api/oom/direct-buffer` | `run-direct-buffer-oom.sh` | `-XX:MaxDirectMemorySize=64m` |
 | 5 | Native Thread | `/api/oom/thread` | `run-thread-oom.sh` | `-Xss256k` |
 | 6 | Array Size Exceeds Limit | `/api/oom/array` | `run-array-size-oom.sh` | `-Xmx256m` |
+| 7 | StackOverflowError | `/api/oom/stack-overflow` | `run-stack-overflow.sh` | `-Xss256k` |
+| 8 | Runtime Constant Pool | `/api/oom/constant-pool` | `run-constant-pool.sh` | `-Xmx128m` |
 
 ## 使用方式
 
@@ -62,3 +64,11 @@ mvn clean package -DskipTests
 ## Linux vs macOS
 
 本项目以 Linux 生产环境为默认视角设计。JDK 工具 (`jstat`/`jmap`/`jstack`/`jcmd`) 跨平台一致。OS 层面辅助工具差异见 [plan 文档](./docs/..)。
+
+## 参考与致谢
+
+本项目在设计和实现过程中参考了以下优秀开源项目：
+
+- **[hedeejay/JavaOOMDemo](https://github.com/hedeejay/JavaOOMDemo)** — 提供了经典的 JVM 内存问题示例代码和详细的块注释说明，为本项目的场景设计提供了重要参考。其中 **StackOverflowError** 和 **Runtime Constant Pool OOM** 场景直接借鉴了该项目的实现思路，并在此基础上扩展为 Spring Boot Web 服务形式，添加了生产环境排查视角的文档和工具链整合。
+
+- **[AlekseyBykov/diagnostic-lab](https://github.com/AlekseyBykov/diagnostic-lab)** — 提供了基于 `jconsole`、`jvisualvm`、`jcmd`、`jstack` 和 **Eclipse MAT** 的 JVM OOM 排查流程示例。本项目的 **Heap OOM 排查流程**（从实时监控、触发 OOM 到 heap dump 分析）以及工具链的使用方法，借鉴了该项目的实践思路。

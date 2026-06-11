@@ -69,3 +69,31 @@
 
 ## 场景6: Array Size Exceeds VM Limit
 (同上...)
+
+---
+
+## 场景7: StackOverflowError
+
+### 基本信息
+- **触发端点**: `GET /api/oom/stack-overflow`
+- **JVM 参数**: `-Xss256k`
+- **错误类型**: `java.lang.StackOverflowError`
+
+### 说明
+- 与 OOM 不同，StackOverflowError 发生在单个线程的栈空间耗尽时。
+- 常见于递归未设置终止条件、循环依赖的对象序列化等场景。
+- 修复思路：检查递归终止条件，或改用迭代实现。
+
+---
+
+## 场景8: Runtime Constant Pool
+
+### 基本信息
+- **触发端点**: `GET /api/oom/constant-pool`
+- **JVM 参数**: `-XX:PermSize=10M -XX:MaxPermSize=10M` (JDK 1.6)
+- **OOM 类型**: `java.lang.OutOfMemoryError: PermGen space` (JDK 1.6)
+
+### 说明
+- 通过 `String.intern()` 不断向运行时常量池添加字符串。
+- **JDK 1.6**: 常量池在 PermGen，会触发 PermGen space OOM。
+- **JDK 1.7+**: 常量池移到堆中，限制 PermSize 不再生效。此场景主要用于观察"去永久代"对程序行为的影响。
