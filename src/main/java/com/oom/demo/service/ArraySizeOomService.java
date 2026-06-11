@@ -5,11 +5,28 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
+ * VM Args: -Xmx256m
+ *
  * 场景6: Requested Array Size Exceeds VM Limit OOM.
  *
  * 尝试分配超大数组，超过 JVM 允许的最大数组大小。
  * JVM 中数组最大长度 ≈ Integer.MAX_VALUE - 2 (具体值因 JVM 实现而异)。
- * 生产常见场景：分页参数未校验导致计算出的数组大小溢出为负数或超大值。
+ *
+ * 两种触发方式：
+ * 1. 直接分配超过 JVM 限制的超大数组（如 new int[Integer.MAX_VALUE - 2]）。
+ *    此时 JVM 会抛出：java.lang.OutOfMemoryError: Requested array size exceeds VM limit
+ * 2. 分页参数计算溢出：pageNum * pageSize 的结果超过 Integer.MAX_VALUE，
+ *    转换为 int 时溢出为负数，或结果本身过大导致无法分配。
+ *
+ * 生产环境常见于：
+ * - 分页查询接口未校验 pageNum 和 pageSize 参数
+ * - 用户传入极大值（如 pageSize=1000000），后端直接用于创建数组
+ * - 批量处理时计算批次大小未做溢出检查
+ *
+ * 排查思路：
+ * - 堆栈直接指向数组分配位置，很容易定位问题代码。
+ * - 检查是否有分页参数、批次大小等用户可控的数组长度参数。
+ * - 在创建数组前添加校验：if (size > MAX_ARRAY_SIZE || size < 0) throw new IllegalArgumentException(...)
  */
 @Service
 public class ArraySizeOomService {

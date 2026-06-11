@@ -8,14 +8,27 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
+ * VM Args: -Xmx64m -Xms64m -XX:+HeapDumpOnOutOfMemoryError
+ *
  * 场景2: GC Overhead Limit Exceeded.
  *
  * 在极小的堆上大量分配短命对象但保留部分引用，让 GC 频繁运行却几乎回收不到内存。
  * JVM 检测到 GC 耗时超过 98% 总时间且回收不到 2% 堆时，抛出此错误。
  *
- * 与场景1的关键区别：
- * - 场景1: 对象都是活着的，堆满 → Java heap space
- * - 场景2: 对象大量死去但 GC 跑不赢分配速度 → GC overhead limit exceeded
+ * 与场景1（Java Heap Space）的关键区别：
+ * - 场景1: 对象都是活着的，堆被真正打满 → Java heap space
+ * - 场景2: 对象大量死去但 GC 跑不赢分配速度，或堆太小导致 GC 效率极低 → GC overhead limit exceeded
+ *
+ * 排查思路：
+ * 先用 jstat -gc <pid> 1s 观察 GC 频率。如果 FGC（Full GC）次数持续增加，
+ * 但 OU（Old Used）几乎不降，说明 GC 在空转。
+ * 此时应检查：
+ * 1. 堆参数是否设置过小（-Xmx/-Xms）
+ * 2. 代码中是否存在对象分配速率过高的情况
+ * 3. 是否存在对象生命周期过长、过早晋升到老年代的问题
+ *
+ * 如果不存在代码层面的问题，单纯是堆太小，应调大 -Xmx。
+ * 如果存在分配速率过高的问题，需要优化代码逻辑，减少临时对象创建。
  */
 @Service
 public class GcOverheadOomService {
